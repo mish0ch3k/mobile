@@ -1,0 +1,146 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  body{margin:0;background:#fff;font-family:"DejaVu Sans","Segoe UI",Arial,sans-serif;}
+  #c{position:relative;width:1900px;height:1300px;}
+  .pkg{position:absolute;border:1.5px solid;border-radius:10px;}
+  .pkg>span{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:17px;}
+  .cl{position:absolute;border:1.4px solid #000;background:#fff;font-size:13.5px;line-height:1.32;}
+  .cl .h{font-weight:bold;text-align:center;padding:4px 8px;border-bottom:1.4px solid #000;}
+  .cl .h i{display:block;font-weight:normal;font-style:italic;font-size:12px;}
+  .cl .s{padding:3px 8px;border-bottom:1.4px solid #000;white-space:nowrap;}
+  .cl .s:last-child{border-bottom:none;}
+  .ui .h{background:#e9f1f8}.data .h{background:#fdebd0}.dom .h{background:#e8f6ec}.ent .h{background:#d6eaf8}.ntf .h{background:#f4ecf7}
+  svg{position:absolute;left:0;top:0;}
+  .lbl{font-size:12px;fill:#000;}
+</style></head><body>
+<div id="c">
+  <div class="pkg" style="left:10px;top:10px;width:1010px;height:240px;border-color:#2e86c1"><span>ui (шар представлення)</span></div>
+  <div class="pkg" style="left:10px;top:300px;width:1010px;height:560px;border-color:#ca6f1e"><span>data (шар даних)</span></div>
+  <div class="pkg" style="left:1060px;top:10px;width:830px;height:240px;border-color:#7d3c98"><span>notify (фонові нагадування)</span></div>
+  <div class="pkg" style="left:1060px;top:300px;width:830px;height:980px;border-color:#28b463"><span>domain (моделі та бізнес-логіка)</span></div>
+
+  <!-- ui -->
+  <div class="cl ui" id="TripsVM" style="left:30px;top:50px"><div class="h">TripsViewModel</div>
+    <div class="s">- repo : TripRepository<br>+ state : StateFlow&lt;TripsState&gt;</div>
+    <div class="s">+ setFilter(f : TripFilter)<br>+ setQuery(q : String)</div></div>
+  <div class="cl ui" id="EditVM" style="left:330px;top:50px"><div class="h">TripEditViewModel</div>
+    <div class="s">- repo : TripRepository<br>- weather : WeatherRepository<br>+ form : StateFlow&lt;TripForm&gt;</div>
+    <div class="s">+ load(id : Long)<br>+ onDestination(text : String)<br>+ choosePlace(p : Place)<br>+ save()</div></div>
+  <div class="cl ui" id="DetailVM" style="left:640px;top:50px"><div class="h">TripDetailViewModel</div>
+    <div class="s">+ state : StateFlow&lt;TripDetailState&gt;<br>+ weather : StateFlow&lt;WeatherState&gt;</div>
+    <div class="s">+ loadWeather(force : Boolean)<br>+ saveActivity(a : Activity)<br>+ toggleDone(a : Activity)<br>+ addExpense(e : Expense)<br>+ generatePacking()<br>+ report() : String</div></div>
+
+  <!-- notify -->
+  <div class="cl ntf" id="Sched" style="left:1080px;top:50px"><div class="h">ReminderScheduler<i>«object»</i></div>
+    <div class="s">+ LEAD_MINUTES = 60</div>
+    <div class="s">+ delayMillis(a : Activity, now) : Long?<br>+ sync(ctx, a : Activity)<br>+ cancel(ctx, activityId : Long)<br>+ show(ctx, a : Activity, tripTitle)</div></div>
+  <div class="cl ntf" id="Worker" style="left:1500px;top:70px"><div class="h">ReminderWorker</div>
+    <div class="s">+ doWork() : Result</div></div>
+
+  <!-- data -->
+  <div class="cl data" id="Container" style="left:30px;top:345px"><div class="h">AppContainer</div>
+    <div class="s">+ db : TravelDatabase<br>+ trips : TripRepository<br>+ weather : WeatherRepository<br>+ rates : RatesRepository</div></div>
+  <div class="cl data" id="TripRepo" style="left:300px;top:345px"><div class="h">TripRepository</div>
+    <div class="s">+ observeTrips() : Flow&lt;List&lt;Trip&gt;&gt;<br>+ observeActivities(tripId) : Flow<br>+ saveTrip(t : Trip) : Long<br>+ deleteTrip(t : Trip)<br>+ saveActivity(a : Activity) : Long<br>+ addExpense(e : Expense) : Long<br>+ addPacking(tripId, list) : Int</div></div>
+  <div class="cl data" id="WeatherRepo" style="left:640px;top:345px"><div class="h">WeatherRepository</div>
+    <div class="s">- cache (30 хв)</div>
+    <div class="s">+ search(q) : Result&lt;List&lt;Place&gt;&gt;<br>+ forecast(lat, lon) : Result&lt;List&lt;DayWeather&gt;&gt;</div></div>
+  <div class="cl data" id="RatesRepo" style="left:660px;top:530px"><div class="h">RatesRepository</div>
+    <div class="s">+ load() : CurrencyConverter</div></div>
+
+  <div class="cl data" id="DB" style="left:30px;top:570px"><div class="h">TravelDatabase<i>«RoomDatabase»</i></div>
+    <div class="s">+ trips() : TripDao<br>+ activities() : ActivityDao<br>+ expenses() : ExpenseDao<br>+ packing() : PackingDao<br>+ rates() : RateDao</div></div>
+  <div class="cl data" id="Daos" style="left:300px;top:640px"><div class="h">TripDao · ActivityDao · ExpenseDao · PackingDao<i>«interface», @Dao</i></div>
+    <div class="s">+ observe(tripId) : Flow&lt;List&lt;T&gt;&gt;<br>+ insert(item : T) : Long<br>+ update(item : T)<br>+ delete(item : T)</div></div>
+  <div class="cl data" id="RateDao" style="left:780px;top:690px"><div class="h">RateDao<i>«interface»</i></div>
+    <div class="s">+ all() : List&lt;RateEntity&gt;<br>+ upsert(rates)</div></div>
+
+  <!-- domain entities -->
+  <div class="cl ent" id="Trip" style="left:1080px;top:345px"><div class="h">Trip<i>«@Entity trips»</i></div>
+    <div class="s">+ id : Long<br>+ title, destination : String<br>+ latitude, longitude : Double?<br>+ startDay, endDay : Long<br>+ budget : Double<br>+ currency : String<br>+ type : TripType<br>+ travelers : Int</div>
+    <div class="s">+ days : Int</div></div>
+  <div class="cl ent" id="Activity" style="left:1380px;top:345px"><div class="h">Activity<i>«@Entity activities»</i></div>
+    <div class="s">+ id, tripId, day : Long<br>+ startMinute, durationMin : Int<br>+ title, place : String<br>+ category : ActivityCategory<br>+ cost : Double<br>+ done, remind : Boolean</div>
+    <div class="s">+ endMinute : Int</div></div>
+  <div class="cl ent" id="Expense" style="left:1660px;top:345px"><div class="h">Expense<i>«@Entity»</i></div>
+    <div class="s">+ id, tripId : Long<br>+ title : String<br>+ amount : Double<br>+ currency : String<br>+ category<br>+ day : Long</div></div>
+  <div class="cl ent" id="Packing" style="left:1660px;top:590px"><div class="h">PackingItem<i>«@Entity»</i></div>
+    <div class="s">+ id, tripId : Long<br>+ name : String<br>+ category<br>+ quantity : Int<br>+ packed : Boolean</div></div>
+
+  <!-- domain services -->
+  <div class="cl dom" id="Planner" style="left:1080px;top:720px"><div class="h">ItineraryPlanner<i>«object»</i></div>
+    <div class="s">+ byDay(list) : Map&lt;Long, List&lt;Activity&gt;&gt;<br>+ conflicts(list) : List&lt;Conflict&gt;<br>+ freeSlots(day) : List&lt;TimeSlot&gt;<br>+ next(list, day, minute) : Activity?<br>+ progress(list) : Double</div></div>
+  <div class="cl dom" id="Conflict" style="left:1150px;top:930px"><div class="h">Conflict</div>
+    <div class="s">+ first, second : Activity<br>+ overlapMinutes : Int</div></div>
+  <div class="cl dom" id="Budget" style="left:1430px;top:780px"><div class="h">BudgetCalculator<i>«object»</i></div>
+    <div class="s">+ summarize(trip, expenses,<br>&nbsp;&nbsp;activities, fx) : BudgetSummary<br>+ dailyAllowance(...) : Double?<br>+ perPerson(total, n) : Double</div></div>
+  <div class="cl dom" id="Summary" style="left:1440px;top:1000px"><div class="h">BudgetSummary</div>
+    <div class="s">+ budget, spent, planned : Double<br>+ state : BudgetState<br>+ remaining, forecast : Double</div></div>
+  <div class="cl dom" id="Fx" style="left:1080px;top:1110px"><div class="h">CurrencyConverter</div>
+    <div class="s">- base : String<br>- rates : Map&lt;String, Double&gt;</div>
+    <div class="s">+ convert(amount, from, to) : Double?</div></div>
+  <div class="cl dom" id="PackT" style="left:1700px;top:830px"><div class="h">PackingTemplates<i>«object»</i></div>
+    <div class="s">+ suggest(type, days,<br>&nbsp;&nbsp;minTemp, rain, abroad)<br>+ merge(existing, list)<br>+ progress(items) : Double</div></div>
+  <div class="cl dom" id="Valid" style="left:1660px;top:1110px"><div class="h">TripValidator · ActivityValidator<br>ExpenseValidator<i>«object»</i></div>
+    <div class="s">+ validate(...) : Errors</div></div>
+</div>
+<script>
+// [from, to, kind, label]  kind: dep (dashed arrow), assoc (solid arrow), comp (filled diamond at "to"), real (dashed hollow triangle)
+const E=[
+ ['TripsVM','TripRepo','assoc',''],
+ ['EditVM','WeatherRepo','assoc',''],
+ ['EditVM','TripRepo','assoc',''],
+ ['DetailVM','TripRepo','assoc',''],
+ ['DetailVM','RatesRepo','assoc',''],
+ ['DetailVM','Sched','dep','«use»'],
+ ['DetailVM','Planner','dep','«use»',[[860,268],[1040,268],[1040,790]]],
+ ['DetailVM','Budget','dep','«use»',[[880,276],[1046,276],[1046,700],[1530,700]]],
+ ['Worker','Sched','dep','«use»'],
+ ['Container','TripRepo','comp',''],
+ ['Container','DB','comp',''],
+ ['TripRepo','Daos','assoc',''],
+ ['RatesRepo','RateDao','assoc',''],
+ ['RatesRepo','Fx','dep','«create»',[[1034,560],[1034,1170]]],
+ ['DB','Daos','dep','«create»'],
+ ['Trip','Activity','compR','1   0..*'],
+ ['Trip','Expense','compR',''],
+ ['Trip','Packing','compR',''],
+ ['Planner','Conflict','dep','«create»'],
+ ['Budget','Summary','dep','«create»'],
+ ['Budget','Fx','dep','«use»'],
+];
+const c=document.getElementById('c');
+const NS='http://www.w3.org/2000/svg';
+const svg=document.createElementNS(NS,'svg');svg.setAttribute('width',1900);svg.setAttribute('height',1330);
+svg.innerHTML=`<defs>
+<marker id="open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#000" stroke-width="1.4"/></marker>
+<marker id="dia" markerWidth="18" markerHeight="12" refX="1" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,6 L9,1 L17,6 L9,11 Z" fill="#000"/></marker>
+</defs>`;
+c.prepend(svg);
+function box(id){const e=document.getElementById(id);return {x:e.offsetLeft,y:e.offsetTop,w:e.offsetWidth,h:e.offsetHeight};}
+function edgePt(b,tx,ty){const cx=b.x+b.w/2,cy=b.y+b.h/2,dx=tx-cx,dy=ty-cy;
+  const sx=dx?(b.w/2)/Math.abs(dx):1e9, sy=dy?(b.h/2)/Math.abs(dy):1e9, s=Math.min(sx,sy);return [cx+dx*s,cy+dy*s];}
+for(const [f,t,k,l,wp] of E){const a=box(f),b=box(t);
+  const ac=[a.x+a.w/2,a.y+a.h/2],bc=[b.x+b.w/2,b.y+b.h/2];
+  let pts;
+  if(wp){const w0=wp[0],wn=wp[wp.length-1];
+    const p1=(Math.abs(w0[0]-ac[0])<a.w/2)?[w0[0],w0[1]<ac[1]?a.y:a.y+a.h]:edgePt(a,w0[0],w0[1]);
+    if(Math.abs(w0[0]-ac[0])<a.w/2){} 
+    const p2=(Math.abs(wn[0]-bc[0])<b.w/2)?[wn[0],wn[1]<bc[1]?b.y:b.y+b.h]:[wn[0]<bc[0]?b.x:b.x+b.w,wn[1]];
+    pts=[p1,...wp,p2];
+    if(Math.abs(w0[0]-ac[0])>=a.w/2){pts[0]=[w0[0]<ac[0]?a.x:a.x+a.w,w0[1]];}
+  } else {pts=[edgePt(a,bc[0],bc[1]),edgePt(b,ac[0],ac[1])];}
+  const ln=document.createElementNS(NS,'polyline');
+  ln.setAttribute('points',pts.map(p=>p.join(',')).join(' '));ln.setAttribute('fill','none');
+  ln.setAttribute('stroke','#000');ln.setAttribute('stroke-width','1.4');
+  if(k==='dep'){ln.setAttribute('stroke-dasharray','6 4');ln.setAttribute('marker-end','url(#open)');}
+  if(k==='assoc'){ln.setAttribute('marker-end','url(#open)');}
+  if(k==='comp'||k==='compR'){ln.setAttribute('marker-start','url(#dia)');}
+  svg.appendChild(ln);
+  if(l){const i=wp?Math.floor((pts.length-1)/2):0;const q1=pts[i],q2=pts[i+1];
+    const tx=document.createElementNS(NS,'text');tx.setAttribute('class','lbl');
+    tx.setAttribute('x',(q1[0]+q2[0])/2+4);tx.setAttribute('y',(q1[1]+q2[1])/2-4);tx.textContent=l;svg.appendChild(tx);}
+}
+</script>
+</body></html>
