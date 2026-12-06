@@ -33,3 +33,9 @@ app/src/main/java/ua/kpi/travel/
   notify/   нагадування (WorkManager)
   ui/       ViewModel, екрани Compose, тема
 ```
+
+## Діаграма класів
+![Діаграма класів](docs/class_diagram.png)
+
+Пакети відповідають шарам архітектури: `ui` (ViewModel), `data` (Room DAO, репозиторії, `AppContainer`),
+`domain` (сутності та бізнес-логіка), `notify` (WorkManager). Джерело діаграми — `docs/class_diagram.html`.
