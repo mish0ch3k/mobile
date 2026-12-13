@@ -52,7 +52,9 @@ object ActivityValidator {
         if (dur == null || dur !in 5..720) e["duration"] = "Тривалість від 5 до 720 хв"
         else if (start != null && start + dur > 24 * 60) e["duration"] = "Активність має завершитися до півночі"
         val cost = costText.replace(',', '.').trim()
-        if (cost.isNotEmpty() && (cost.toDoubleOrNull() ?: -1.0) < 0) e["cost"] = "Вартість — невід'ємне число"
+        val c = cost.toDoubleOrNull()
+        // «NaN» / «Infinity» раніше проходили перевірку і потрапляли в заплановані витрати (дефект D-05)
+        if (cost.isNotEmpty() && (c == null || c.isNaN() || c.isInfinite() || c < 0)) e["cost"] = "Вартість — невід'ємне число"
         return e
     }
 }
@@ -62,7 +64,9 @@ object ExpenseValidator {
         val e = linkedMapOf<String, String>()
         if (title.isBlank()) e["title"] = "Вкажіть, за що витрата"
         val a = amountText.replace(',', '.').trim().toDoubleOrNull()
-        if (a == null || a <= 0) e["amount"] = "Сума має бути більшою за нуль"
+        // toDoubleOrNull() приймає «NaN» та «Infinity»: такі значення ламали підсумок бюджету (дефект D-04)
+        if (a == null || a.isNaN() || a.isInfinite() || a <= 0) e["amount"] = "Сума має бути більшою за нуль"
+        else if (a > 10_000_000) e["amount"] = "Завелика сума"
         if (!Regex("^[A-Z]{3}$").matches(currency)) e["currency"] = "Код валюти з 3 літер (UAH, EUR…)"
         return e
     }
