@@ -23,7 +23,7 @@ Navigation Compose, WorkManager, osmdroid, JUnit 4. minSdk 26, targetSdk 34.
 
 ## Запуск
 Android Studio → File → Open → ця тека → Sync → Run (JDK 21).
-Модульні тести: `app/src/test` (29 тестів, номери TC-01…TC-29 відповідають тест-кейсам записки).
+Модульні тести: `app/src/test` (31 тест, TC-01…TC-31). UI-тести: `app/src/androidTest` (16 тестів, UI-01…UI-16), див. TESTING.md.
 
 ## Структура
 ```
