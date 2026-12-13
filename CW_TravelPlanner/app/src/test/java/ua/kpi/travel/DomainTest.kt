@@ -76,6 +76,25 @@ class ValidationTest {
         assertTrue("currency" in ExpenseValidator.validate("Таксі", "100", "uah"))
         assertTrue(ExpenseValidator.validate("Таксі", "100", "EUR").isEmpty())
     }
+
+    /** TC-30 (дефект D-04). Нечислові значення з точки зору користувача: NaN, Infinity, надто велика сума. */
+    @Test fun tc30_expenseRejectsNaNAndInfinity() {
+        assertTrue("amount" in ExpenseValidator.validate("Таксі", "NaN", "UAH"))
+        assertTrue("amount" in ExpenseValidator.validate("Таксі", "Infinity", "UAH"))
+        assertTrue("amount" in ExpenseValidator.validate("Таксі", "-Infinity", "UAH"))
+        assertTrue("amount" in ExpenseValidator.validate("Таксі", "20000000", "UAH"))
+        assertTrue(ExpenseValidator.validate("Таксі", "1e3", "UAH").isEmpty())   // наукова форма — це число 1000
+    }
+
+    /** TC-31 (дефект D-05). Вартість активності: NaN / Infinity відхиляються, 0 і порожнє поле допустимі. */
+    @Test fun tc31_activityCostRejectsNaNAndInfinity() {
+        val trip = Trip(title = "T", destination = "D", startDay = d, endDay = d + 1)
+        assertTrue("cost" in ActivityValidator.validate(trip, "A", d, "10:00", "60", "NaN"))
+        assertTrue("cost" in ActivityValidator.validate(trip, "A", d, "10:00", "60", "Infinity"))
+        assertTrue("cost" in ActivityValidator.validate(trip, "A", d, "10:00", "60", "-1"))
+        assertTrue(ActivityValidator.validate(trip, "A", d, "10:00", "60", "0").isEmpty())
+        assertTrue(ActivityValidator.validate(trip, "A", d, "10:00", "60", "").isEmpty())
+    }
 }
 
 class ItineraryTest {
