@@ -1,6 +1,8 @@
 package ua.kpi.travel
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -9,7 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Сценарій 3: облік витрат (UI-09 … UI-11). */
+/** Сценарій 3: облік витрат (UI-09 … UI-11, UI-16). */
 @RunWith(AndroidJUnit4::class)
 class ExpenseUiTest : BaseUiTest() {
 
@@ -61,6 +63,19 @@ class ExpenseUiTest : BaseUiTest() {
         scrollToText("Витрат ще немає")
         scrollToText("Залишок")
         assertShown("1 000 UAH")                               // залишок знову дорівнює бюджету
+        deleteOpenedTrip(trip)
+    }
+
+    /** UI-16 (дефект D-04). Сума «NaN» відхиляється так само, як нуль, і бюджет не стає «NaN UAH». */
+    @Test
+    fun nanAmount_isRejected() {
+        val trip = unique("NaN-тест")
+        createTrip(trip, budget = "1000")
+        openBudgetAndAdd("Сувеніри", "NaN")
+        assertShown("Сума має бути більшою за нуль")
+        button("Скасувати").performClick()
+        scrollToText("Витрат ще немає")
+        rule.onAllNodesWithText("NaN", substring = true).assertCountEquals(0)
         deleteOpenedTrip(trip)
     }
 }
