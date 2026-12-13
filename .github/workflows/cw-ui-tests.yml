@@ -29,7 +29,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Unit tests (JVM)
-        run: gradle testDebugUnitTest --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/unit.log"
 
       - name: Enable KVM for the emulator
         run: |
@@ -47,7 +50,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: CW_TravelPlanner
-          script: gradle connectedDebugAndroidTest --stacktrace
+          script: bash -c 'set -o pipefail; gradle connectedDebugAndroidTest --stacktrace 2>&1 | tee "$RUNNER_TEMP/ui.log"'
 
       - name: Test summary
         if: always()
@@ -77,6 +80,20 @@ jobs:
           table("Unit tests (testDebugUnitTest)", "**/test-results/testDebugUnitTest/*.xml")
           table("UI tests (connectedDebugAndroidTest)", "**/androidTest-results/connected/**/*.xml")
           PY
+
+      - name: Build log excerpt (visible without sign-in)
+        if: failure()
+        shell: bash
+        run: |
+          for f in "$RUNNER_TEMP"/unit.log "$RUNNER_TEMP"/ui.log; do
+            [ -f "$f" ] || continue
+            echo "## $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "^e: |error:|FAILED|What went wrong|Exception|Caused by|AssertionError|> Task .*FAILED|tests completed" "$f" | head -80 >> "$GITHUB_STEP_SUMMARY" || true
+            echo '--- tail ---' >> "$GITHUB_STEP_SUMMARY"
+            tail -40 "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload reports
         if: always()
