@@ -240,8 +240,8 @@ fun PackingTab(s: TripDetailState, vm: TripDetailViewModel) {
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(name, { name = it }, Modifier.weight(1f), label = { Text("Своя річ") }, singleLine = true)
-                IconButton({ vm.addPackingItem(name, cat); name = "" }) { Icon(Icons.Filled.Add, "Додати річ") }
+                OutlinedTextField(name, { name = it }, Modifier.weight(1f).testTag("packingName"), label = { Text("Своя річ") }, singleLine = true)
+                IconButton({ vm.addPackingItem(name, cat); name = "" }, Modifier.testTag("packingAdd")) { Icon(Icons.Filled.Add, "Додати річ") }
             }
             ChipRow(PackingCategory.entries, cat, { it.title }) { cat = it }
         }

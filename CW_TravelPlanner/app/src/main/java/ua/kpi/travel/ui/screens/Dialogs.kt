@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ua.kpi.travel.domain.Activity
@@ -61,7 +62,7 @@ fun ActivityDialog(trip: Trip, existing: Activity?, initialDay: Long, vm: TripDe
         title = { Text(if (existing == null) "Нова активність" else "Активність") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Field(title, { title = it }, "Назва", errors["title"])
+                Field(title, { title = it }, "Назва", errors["title"], Modifier.fillMaxWidth().testTag("activityTitle"))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Field(place, { place = it; lat = null; lon = null }, "Місце / адреса", null, Modifier.weight(1f))
                     IconButton({
@@ -81,10 +82,10 @@ fun ActivityDialog(trip: Trip, existing: Activity?, initialDay: Long, vm: TripDe
                 ChipRow(days, day, { LocalDate.ofEpochDay(it).short() }) { day = it }
                 errors["day"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field(time, { time = it }, "Початок ГГ:ХХ", errors["time"], Modifier.weight(1f))
-                    Field(duration, { duration = it }, "Тривалість, хв", errors["duration"], Modifier.weight(1f), number = true)
+                    Field(time, { time = it }, "Початок ГГ:ХХ", errors["time"], Modifier.weight(1f).testTag("activityTime"))
+                    Field(duration, { duration = it }, "Тривалість, хв", errors["duration"], Modifier.weight(1f).testTag("activityDuration"), number = true)
                 }
-                Field(cost, { cost = it }, "Вартість, ${trip.currency}", errors["cost"], number = true)
+                Field(cost, { cost = it }, "Вартість, ${trip.currency}", errors["cost"], Modifier.fillMaxWidth().testTag("activityCost"), number = true)
                 Text("Категорія", style = MaterialTheme.typography.labelLarge)
                 ChipRow(ActivityCategory.entries, category, { it.title }) { category = it }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +103,7 @@ fun ActivityDialog(trip: Trip, existing: Activity?, initialDay: Long, vm: TripDe
                         category = category, remind = remind, latitude = lat, longitude = lon))
                     onDismiss()
                 }
-            }) { Text("Зберегти") }
+            }, Modifier.testTag("activitySave")) { Text("Зберегти") }
         },
         dismissButton = {
             Row {
@@ -124,8 +125,8 @@ fun ExpenseDialog(trip: Trip, vm: TripDetailViewModel, onDismiss: () -> Unit) {
         title = { Text("Нова витрата") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Field(title, { title = it }, "За що", errors["title"])
-                Field(amount, { amount = it }, "Сума", errors["amount"], number = true)
+                Field(title, { title = it }, "За що", errors["title"], Modifier.fillMaxWidth().testTag("expenseTitle"))
+                Field(amount, { amount = it }, "Сума", errors["amount"], Modifier.fillMaxWidth().testTag("expenseAmount"), number = true)
                 Text("Валюта", style = MaterialTheme.typography.labelLarge)
                 ChipRow(CURRENCIES, currency, { it }) { currency = it }
                 if (currency != trip.currency) vm.convert(1.0, currency, trip.currency)?.let {
@@ -143,7 +144,7 @@ fun ExpenseDialog(trip: Trip, vm: TripDetailViewModel, onDismiss: () -> Unit) {
                         currency = currency, category = category, day = today))
                     onDismiss()
                 }
-            }) { Text("Додати") }
+            }, Modifier.testTag("expenseSave")) { Text("Додати") }
         },
         dismissButton = { TextButton(onDismiss) { Text("Скасувати") } })
 }
