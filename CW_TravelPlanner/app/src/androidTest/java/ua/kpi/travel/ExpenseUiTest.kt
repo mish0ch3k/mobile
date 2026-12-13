@@ -69,7 +69,7 @@ class ExpenseUiTest : BaseUiTest() {
     /** UI-16 (дефект D-04). Сума «NaN» відхиляється так само, як нуль, і бюджет не стає «NaN UAH». */
     @Test
     fun nanAmount_isRejected() {
-        val trip = unique("NaN-тест")
+        val trip = unique("Сума-тест")   // без «NaN» у назві, бо нижче шукаємо цей текст на екрані
         createTrip(trip, budget = "1000")
         openBudgetAndAdd("Сувеніри", "NaN")
         assertShown("Сума має бути більшою за нуль")
