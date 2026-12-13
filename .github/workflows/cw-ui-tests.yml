@@ -81,19 +81,41 @@ jobs:
           table("UI tests (connectedDebugAndroidTest)", "**/androidTest-results/connected/**/*.xml")
           PY
 
-      - name: Build log excerpt (visible without sign-in)
-        if: failure()
+      - name: Publish results as annotations (visible without sign-in)
+        if: always()
         shell: bash
         run: |
-          for f in "$RUNNER_TEMP"/unit.log "$RUNNER_TEMP"/ui.log; do
-            [ -f "$f" ] || continue
-            echo "## $(basename "$f")" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            grep -E "^e: |error:|FAILED|What went wrong|Exception|Caused by|AssertionError|> Task .*FAILED|tests completed" "$f" | head -80 >> "$GITHUB_STEP_SUMMARY" || true
-            echo '--- tail ---' >> "$GITHUB_STEP_SUMMARY"
-            tail -40 "$f" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-          done
+          python3 - <<'PY'
+          import glob, os, re, xml.etree.ElementTree as ET
+          def enc(t): return t.replace('%', '%25').replace('\r', '').replace('\n', '%0A')
+          def report(title, pattern):
+              lines, fails = [], []
+              for f in sorted(glob.glob(pattern, recursive=True)):
+                  root = ET.parse(f).getroot()
+                  for tc in root.iter('testcase'):
+                      node = tc.find('failure') if tc.find('failure') is not None else tc.find('error')
+                      st = 'FAILED' if node is not None else ('SKIPPED' if tc.find('skipped') is not None else 'passed')
+                      lines.append(f"{tc.get('classname').split('.')[-1]}.{tc.get('name')} {st} {float(tc.get('time') or 0):.3f}s")
+                      if node is not None:
+                          fails.append(f"{tc.get('classname').split('.')[-1]}.{tc.get('name')}: " + ' '.join((node.text or node.get('message') or '').split())[:900])
+              if lines:
+                  print(f"::notice title={title} ({len(lines)} tests, {len(fails)} failed)::" + enc('\n'.join(lines)))
+              for m in fails[:8]:
+                  print("::error title=" + title + " failure::" + enc(m))
+          report('UNIT', '**/test-results/testDebugUnitTest/*.xml')
+          report('UI', '**/androidTest-results/connected/**/*.xml')
+          dev = glob.glob('**/androidTest-results/connected/**/*.xml', recursive=True)
+          if dev:
+              r = ET.parse(dev[0]).getroot(); props = {p.get('name'): p.get('value') for p in r.iter('property')}
+              print('::notice title=DEVICE::' + enc(str(props)))
+          tmp = os.environ.get('RUNNER_TEMP', '/tmp')
+          for name in ('unit.log', 'ui.log'):
+              f = os.path.join(tmp, name)
+              if not os.path.exists(f): continue
+              text = open(f, errors='replace').read().splitlines()
+              keep = [l for l in text if re.search(r"^e: |error:|FAILED|What went wrong|Caused by|AssertionError|tests completed|BUILD|Starting \d+ tests", l)]
+              print(f"::warning title=LOG {name}::" + enc('\n'.join((keep[:60] + ['--- tail ---'] + text[-25:]))[:3900]))
+          PY
 
       - name: Upload reports
         if: always()
